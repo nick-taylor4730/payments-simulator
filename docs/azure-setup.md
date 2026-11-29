@@ -22,9 +22,9 @@ pattern `<type>-<workload>-<environment>`, with workload `paysim`.
 
 | Threshold | Type | Notifies |
 |-----------|------|----------|
-| 50% | Actual | `ag-paysim-cost` + email |
-| 80% | Actual | `ag-paysim-cost` + email |
-| 100% | Actual | `ag-paysim-cost` + email |
+| 50% | Actual | `ag-paysim-cost` (email + SMS) |
+| 80% | Actual | `ag-paysim-cost` (email + SMS) |
+| 100% | Actual | `ag-paysim-cost` (email + SMS) |
 
 A budget only warns; it never stops spend, and cost data lags by up to a day.
 The real cost control is tearing the environment down after every working session
