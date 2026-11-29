@@ -1,9 +1,9 @@
 # Azure setup (created by hand)
 
 Almost everything in this project is created by Terraform. The few resources below
-were made by hand in the Azure portal during Phase 0, because they have to exist
+were made by hand (portal or Azure CLI) during Phase 0, because they have to exist
 before Terraform runs or must survive `terraform destroy`. They are tagged
-`managedby=portal` so nobody mistakes them for Terraform-managed resources.
+`managedby=manual` so nobody mistakes them for Terraform-managed resources.
 
 Names and tags follow the Microsoft
 [Cloud Adoption Framework](https://learn.microsoft.com/azure/cloud-adoption-framework/ready/azure-best-practices/resource-naming)
@@ -40,7 +40,7 @@ Every resource and resource group carries:
 | `environment` | `dev` |
 | `owner` | `nick` |
 | `costcenter` | `portfolio` |
-| `managedby` | `portal` or `terraform` |
+| `managedby` | `manual` or `terraform` |
 
 ## CI/CD
 
