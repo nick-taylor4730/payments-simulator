@@ -8,8 +8,9 @@ accepted payments and a reconciliation job checks the ledger against settlement
 records. The point of the project is the operations layer: SLOs, error budgets,
 burn-rate alerts, fault injection, runbooks and postmortems.
 
-> **Status:** Phase 0 (setup). Nothing runs yet. See the [design note](docs/design-note.md)
-> for what is being built and why.
+> **Status:** Phase 0 (setup) complete. Nothing runs yet; Phase 1 builds the services
+> locally. See the [design note](docs/design-note.md) for what is being built and why,
+> and [Azure setup](docs/azure-setup.md) for the few resources created by hand.
 
 ## Stack
 
@@ -42,7 +43,7 @@ docs/
 
 | Phase | What | Status |
 |-------|------|--------|
-| 0 | Setup: accounts, tools, budget alerts, this repo, design note | In progress |
+| 0 | Setup: accounts, tools, budget alerts, this repo, design note | Done |
 | 1 | Services running locally with Docker Compose | Not started |
 | 2 | CI on every pull request (Azure Pipelines) | Not started |
 | 3 | Terraform foundation for all Azure resources | Not started |
