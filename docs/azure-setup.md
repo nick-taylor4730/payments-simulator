@@ -15,7 +15,7 @@ pattern `<type>-<workload>-<environment>`, with workload `paysim`.
 |----------|------|---------|
 | Subscription | `sub-paysim-dev` | Pay-As-You-Go subscription for the dev environment |
 | Resource group | `rg-paysim-shared` | Long-lived resources; never destroyed by Terraform |
-| Action group | `ag-paysim-cost` | Email notification target for cost alerts |
+| Action group | `ag-paysim-cost` | Email and SMS notification target for cost alerts |
 | Budget | `bg-paysim-dev` | Monthly budget of $20 on the subscription |
 
 ## Budget alerts
