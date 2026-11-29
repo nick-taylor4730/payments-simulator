@@ -1,0 +1,54 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.python-version
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- Terraform ----------
+# Local provider/plugin cache: re-created by `terraform init`
+**/.terraform/*
+# State files can contain secrets (connection strings, keys). State lives in
+# Azure Storage, never in git.
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+# Variable files often hold environment-specific or secret values
+*.tfvars
+*.tfvars.json
+!example.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+*.tfplan
+tfplan
+.terraformrc
+terraform.rc
+# NOTE: .terraform.lock.hcl is deliberately NOT ignored: commit it so every
+# run (your PC and the pipeline) uses the same provider versions.
+
+# ---------- Secrets and local config ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+kubeconfig*
+
+# ---------- Editors / OS ----------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
