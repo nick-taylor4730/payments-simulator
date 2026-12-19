@@ -3,7 +3,11 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from payments_api.config import Settings, get_settings
+from payments_api.db import get_engine
 from payments_api.main import app
+from payments_api.tables import Payment
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 client = TestClient(app)
 
@@ -82,3 +86,48 @@ def test_limit_comes_from_settings(pacs008):
         assert client.post("/payments", json=pacs008).json()["reason"] == "AM02"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_unknown_account_is_rejected_ac01(pacs008):
+    pacs008["creditor"]["account"] = "999-999"
+    response = client.post("/payments", json=pacs008)
+    assert response.status_code == 422
+    assert response.json()["reason"] == "AC01"
+
+
+def test_closed_account_is_rejected_ac01(pacs008):
+    pacs008["debtor"]["account"] = "777-888"  # Dave's account is closed in the seed data
+    assert client.post("/payments", json=pacs008).json()["reason"] == "AC01"
+
+
+def test_retry_gets_the_same_answer(pacs008):
+    first = client.post("/payments", json=pacs008)
+    retry = client.post("/payments", json=pacs008)
+    assert retry.status_code == first.status_code == 202
+    assert retry.json() == first.json()  # same pacs.002, same msg_id, nothing new created
+
+
+def test_reused_msg_id_with_different_content_is_rejected_dupl(pacs008):
+    client.post("/payments", json=pacs008)
+    pacs008["amount"] = "999.00"
+    response = client.post("/payments", json=pacs008)
+    assert response.status_code == 422
+    assert response.json()["reason"] == "DUPL"
+
+
+def test_payment_is_stored_once(pacs008):
+    client.post("/payments", json=pacs008)
+    client.post("/payments", json=pacs008)
+    with Session(get_engine()) as session:
+        rows = session.scalars(select(Payment).where(Payment.msg_id == "MSG-0001")).all()
+    assert len(rows) == 1
+    assert rows[0].status == "ACSP"
+    assert rows[0].amount == Decimal("125.50")
+
+
+def test_same_msg_id_from_a_different_bank_is_a_new_payment(pacs008):
+    client.post("/payments", json=pacs008)
+    pacs008["debtor"] = {"name": "Carol", "account": "555-666", "agent": "BANKCA03"}
+    response = client.post("/payments", json=pacs008)
+    assert response.status_code == 202
+    assert response.json()["status"] == "ACSP"

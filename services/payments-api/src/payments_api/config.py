@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     # Override with the PAYMENTS_MAX_AMOUNT environment variable.
     max_amount: Decimal = Field(default=Decimal("10000.00"), gt=0)
 
+    # Where the ledger lives. The default matches compose.yaml for local development.
+    # Override with PAYMENTS_DATABASE_URL (in AKS it comes from Key Vault in Phase 4).
+    database_url: str = "postgresql+psycopg://paysim:paysim-local-only@localhost:5432/paysim"
+
 
 @lru_cache
 def get_settings() -> Settings:
