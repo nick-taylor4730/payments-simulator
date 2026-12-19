@@ -1,0 +1,42 @@
+# Local development stack. Credentials here are for your laptop only;
+# real secrets come from Key Vault in Phase 4.
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: paysim
+      POSTGRES_PASSWORD: paysim-local-only
+      POSTGRES_DB: paysim
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/local/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paysim -d paysim"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  
+  # One-off job: bring the schema up to date, then exit. The API waits for it.
+  migrate:
+    build: services/payments-api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      PAYMENTS_DATABASE_URL: postgresql+psycopg://paysim:paysim-local-only@postgres:5432/paysim
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  payments-api:
+    build: services/payments-api
+    environment:
+      PAYMENTS_DATABASE_URL: postgresql+psycopg://paysim:paysim-local-only@postgres:5432/paysim
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

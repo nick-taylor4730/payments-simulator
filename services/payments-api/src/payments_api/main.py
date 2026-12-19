@@ -7,9 +7,12 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from sqlalchemy.orm import Session
 
 from payments_api.config import Settings, get_settings
+from payments_api.db import get_session
 from payments_api.models import Pacs002, Pacs008, ReasonCode, TxStatus
+from payments_api.payments import process_payment
 
 app = FastAPI(title="payments-api")
 
@@ -46,15 +49,24 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/payments", response_model=Pacs002)
+@app.post(
+    "/payments",
+    response_model=Pacs002,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        422: {"model": Pacs002, "description": "Business reject: RJCT AM02, AC01 or DUPL"},
+        400: {"model": Pacs002, "description": "Malformed pacs.008: RJCT FF01"},
+    },
+)
 def submit_payment(
     payment: Pacs008,
     response: Response,
     settings: Annotated[Settings, Depends(get_settings)],
+    session: Annotated[Session, Depends(get_session)],
 ) -> Pacs002:
-    if payment.amount > settings.max_amount:
+    report = process_payment(session, payment, settings)
+    if report.status == TxStatus.ACSP:
+        response.status_code = status.HTTP_202_ACCEPTED
+    else:
         response.status_code = status.HTTP_422_UNPROCESSABLE_CONTENT
-        return status_report(TxStatus.RJCT, payment, ReasonCode.AM02)
-
-    response.status_code = status.HTTP_202_ACCEPTED
-    return status_report(TxStatus.ACSP, payment)
+    return report
