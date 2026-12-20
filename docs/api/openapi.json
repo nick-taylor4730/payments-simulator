@@ -1,0 +1,259 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "payments-api",
+        "version": "0.1.0"
+    },
+    "paths": {
+        "/healthz": {
+            "get": {
+                "summary": "Healthz",
+                "operationId": "healthz_healthz_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object",
+                                    "title": "Response Healthz Healthz Get"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/payments": {
+            "post": {
+                "summary": "Submit Payment",
+                "operationId": "submit_payment_payments_post",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Pacs008"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "202": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pacs002"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Business reject: RJCT AM02, AC01 or DUPL",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pacs002"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Malformed pacs.008: RJCT FF01",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Pacs002"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Pacs002": {
+                "properties": {
+                    "msg_id": {
+                        "type": "string",
+                        "title": "Msg Id"
+                    },
+                    "creation_datetime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Creation Datetime"
+                    },
+                    "original_msg_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Original Msg Id"
+                    },
+                    "original_end_to_end_id": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Original End To End Id"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/TxStatus"
+                    },
+                    "reason": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReasonCode"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "msg_id",
+                    "creation_datetime",
+                    "original_msg_id",
+                    "original_end_to_end_id",
+                    "status"
+                ],
+                "title": "Pacs002",
+                "description": "Payment status report sent back to the participant."
+            },
+            "Pacs008": {
+                "properties": {
+                    "msg_id": {
+                        "type": "string",
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "title": "Msg Id"
+                    },
+                    "creation_datetime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Creation Datetime"
+                    },
+                    "end_to_end_id": {
+                        "type": "string",
+                        "maxLength": 35,
+                        "minLength": 1,
+                        "title": "End To End Id"
+                    },
+                    "amount": {
+                        "anyOf": [
+                            {
+                                "type": "number",
+                                "exclusiveMinimum": 0.0
+                            },
+                            {
+                                "type": "string"
+                            }
+                        ],
+                        "title": "Amount"
+                    },
+                    "currency": {
+                        "type": "string",
+                        "const": "CAD",
+                        "title": "Currency"
+                    },
+                    "debtor": {
+                        "$ref": "#/components/schemas/Party"
+                    },
+                    "creditor": {
+                        "$ref": "#/components/schemas/Party"
+                    },
+                    "remittance_info": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 140
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Remittance Info"
+                    }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                    "msg_id",
+                    "creation_datetime",
+                    "end_to_end_id",
+                    "amount",
+                    "currency",
+                    "debtor",
+                    "creditor"
+                ],
+                "title": "Pacs008",
+                "description": "Simplified FI-to-FI customer credit transfer."
+            },
+            "Party": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 140,
+                        "minLength": 1,
+                        "title": "Name"
+                    },
+                    "account": {
+                        "type": "string",
+                        "maxLength": 34,
+                        "minLength": 1,
+                        "title": "Account"
+                    },
+                    "agent": {
+                        "type": "string",
+                        "maxLength": 11,
+                        "minLength": 1,
+                        "title": "Agent"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "name",
+                    "account",
+                    "agent"
+                ],
+                "title": "Party",
+                "description": "A debtor or creditor: who they are, their account, and their bank (agent)."
+            },
+            "ReasonCode": {
+                "type": "string",
+                "enum": [
+                    "FF01",
+                    "AM02",
+                    "AC01",
+                    "DUPL"
+                ],
+                "title": "ReasonCode"
+            },
+            "TxStatus": {
+                "type": "string",
+                "enum": [
+                    "ACSP",
+                    "ACSC",
+                    "RJCT"
+                ],
+                "title": "TxStatus"
+            }
+        }
+    }
+}
