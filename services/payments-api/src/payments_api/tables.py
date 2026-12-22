@@ -43,3 +43,4 @@ class Payment(Base):
     reason: Mapped[str | None] = mapped_column(String(4))
     status_msg_id: Mapped[str] = mapped_column(String(35))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

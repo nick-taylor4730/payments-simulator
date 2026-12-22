@@ -1,0 +1,28 @@
+[project]
+name = "settlement-worker"
+version = "0.1.0"
+description = "Settles accepted payments: reads the payments.accepted queue and marks them ACSC"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "azure-servicebus>=7.15.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+]
+
+[project.scripts]
+settlement-worker = "settlement_worker.main:run"
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

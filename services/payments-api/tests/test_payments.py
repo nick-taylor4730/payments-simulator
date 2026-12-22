@@ -131,3 +131,45 @@ def test_same_msg_id_from_a_different_bank_is_a_new_payment(pacs008):
     response = client.post("/payments", json=pacs008)
     assert response.status_code == 202
     assert response.json()["status"] == "ACSP"
+
+def test_accepted_payment_is_sent_to_settlement(pacs008, publisher):
+    client.post("/payments", json=pacs008)
+    assert len(publisher.published) == 1
+    assert publisher.published[0].end_to_end_id == "E2E-0001"
+
+
+def test_rejected_payment_is_not_sent_to_settlement(pacs008, publisher):
+    pacs008["amount"] = "10000.01"
+    client.post("/payments", json=pacs008)
+    assert publisher.published == []
+
+
+def test_retry_sends_the_same_payment_again(pacs008, publisher):
+    client.post("/payments", json=pacs008)
+    client.post("/payments", json=pacs008)
+    first, second = publisher.published
+    assert first.id == second.id  # same payment id, so Service Bus drops the copy
+
+
+def test_queue_down_returns_503_and_a_retry_recovers(pacs008, publisher):
+    publisher.fail = True
+    response = client.post("/payments", json=pacs008)
+    assert response.status_code == 503
+    assert response.headers["Retry-After"] == "5"
+
+    publisher.fail = False
+    retry = client.post("/payments", json=pacs008)
+    assert retry.status_code == 202
+    assert len(publisher.published) == 1
+
+
+def test_retry_after_settlement_is_still_202(pacs008):
+    client.post("/payments", json=pacs008)
+    with Session(get_engine()) as session:  # pretend the settlement-worker ran
+        payment = session.scalars(select(Payment)).one()
+        payment.status = "ACSC"
+        session.commit()
+
+    retry = client.post("/payments", json=pacs008)
+    assert retry.status_code == 202
+    assert retry.json()["status"] == "ACSC"

@@ -30,6 +30,9 @@ class Pacs008(BaseModel):
     creditor: Party
     remittance_info: str | None = Field(default=None, max_length=140)
 
+class ErrorDetail(BaseModel):
+    "Simplified error detail model for error responses."
+    detail: str
 
 class TxStatus(StrEnum):
     ACSP = "ACSP"  # accepted, settlement in process

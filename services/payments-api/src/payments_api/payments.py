@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from payments_api.config import Settings
+from payments_api.messaging import Publisher
 from payments_api.models import Pacs002, Pacs008, ReasonCode, TxStatus
 from payments_api.tables import Account, Payment
 
@@ -44,12 +45,6 @@ def duplicate_report(payment: Pacs008) -> Pacs002:
     )
 
 
-def replay_or_duplicate(existing: Payment, payment: Pacs008, request_hash: str) -> Pacs002:
-    if existing.request_hash == request_hash:
-        return report_from_row(existing)  # a retry: same answer as the first time
-    return duplicate_report(payment)  # same msg_id, different content
-
-
 def find_existing(session: Session, payment: Pacs008) -> Payment | None:
     """The earlier payment with this msg_id from the same sending bank, if any."""
     return session.scalar(
@@ -78,13 +73,10 @@ def decide(
     return TxStatus.ACSP, None
 
 
-def process_payment(session: Session, payment: Pacs008, settings: Settings) -> Pacs002:
-    request_hash = fingerprint(payment)
-
-    existing = find_existing(session, payment)
-    if existing:
-        return replay_or_duplicate(existing, payment, request_hash)
-
+def insert_payment(
+    session: Session, payment: Pacs008, settings: Settings, request_hash: str
+) -> Payment:
+    """Decide and store a new payment. Returns the stored row."""
     status, reason = decide(session, payment, settings)
     row = Payment(
         debtor_agent=payment.debtor.agent,
@@ -105,12 +97,30 @@ def process_payment(session: Session, payment: Pacs008, settings: Settings) -> P
     except IntegrityError:
         # Two copies of the same message arrived at the same moment and the other one
         # won the race. The unique constraint stopped a double payment;
-        # answer exactly as if we had seen the winner first.
+        # carry on with the winner's row as if we had seen it first.
         session.rollback()
         existing = find_existing(session, payment)
         if existing is None:
             raise  # a different constraint failed: a real error, so let it surface
-        return replay_or_duplicate(existing, payment, request_hash)
-
+        return existing
     session.refresh(row)
+    return row
+
+
+def process_payment(
+    session: Session, payment: Pacs008, settings: Settings, publisher: Publisher
+) -> Pacs002:
+    request_hash = fingerprint(payment)
+
+    row = find_existing(session, payment)
+    if row is None:
+        row = insert_payment(session, payment, settings, request_hash)
+    elif row.request_hash != request_hash:
+        return duplicate_report(payment)  # same msg_id, different content
+
+    # Accepted but not settled yet: (re)send it to settlement. On a retry this resends,
+    # which heals a publish that failed the first time. Duplicate detection on the
+    # queue and an idempotent worker make the extra copy harmless.
+    if row.status == TxStatus.ACSP:
+        publisher.publish(row)
     return report_from_row(row)
