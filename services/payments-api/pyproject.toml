@@ -5,6 +5,7 @@ description = "Accepts simplified pacs.008 credit transfers and answers with pac
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "azure-servicebus>=7.15.0",
     "fastapi>=0.168.1",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",

@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     # Override with PAYMENTS_DATABASE_URL (in AKS it comes from Key Vault in Phase 4).
     database_url: str = "postgresql+psycopg://paysim:paysim-local-only@localhost:5432/paysim"
 
+    # The local Service Bus emulator. SAS_KEY_VALUE is its fixed, public dev key, not a
+    # secret. In Azure (Phase 4) the API signs in with a managed identity instead.
+    servicebus_connection: str = (
+        "Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;"
+        "SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    )
+    settlement_queue: str = "payments.accepted"
+
 
 @lru_cache
 def get_settings() -> Settings:

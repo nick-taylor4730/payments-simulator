@@ -28,15 +28,40 @@ services:
       postgres:
         condition: service_healthy
 
+    # Storage for the Service Bus emulator. Nothing of ours lives here.
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:?Read both licence terms, then put ACCEPT_EULA=Y in .env}
+      MSSQL_SA_PASSWORD: Paysim-local-only-1
+
+  # Local stand-in for Azure Service Bus. Queues come from config.json.
+  servicebus-emulator:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:2.0.1
+    environment:
+      SQL_SERVER: mssql
+      MSSQL_SA_PASSWORD: Paysim-local-only-1
+      ACCEPT_EULA: ${ACCEPT_EULA:?Read both licence terms, then put ACCEPT_EULA=Y in .env}
+    volumes:
+      - ./infra/local/servicebus/config.json:/ServiceBus_Emulator/ConfigFiles/Config.json:ro
+    ports:
+      - "5672:5672"
+      - "5300:5300"
+    depends_on:
+      - mssql
+
   payments-api:
     build: services/payments-api
     environment:
       PAYMENTS_DATABASE_URL: postgresql+psycopg://paysim:paysim-local-only@postgres:5432/paysim
+      PAYMENTS_SERVICEBUS_CONNECTION: "Endpoint=sb://servicebus-emulator;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
     ports:
       - "8000:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
+      servicebus-emulator:
+        condition: service_started
 
 volumes:
   pgdata:
