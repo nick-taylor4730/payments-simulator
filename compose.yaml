@@ -62,6 +62,18 @@ services:
         condition: service_completed_successfully
       servicebus-emulator:
         condition: service_started
+  
+  settlement-worker:
+    build: services/settlement-worker
+    environment:
+      SETTLEMENT_DATABASE_URL: postgresql+psycopg://paysim:paysim-local-only@postgres:5432/paysim
+      SETTLEMENT_SERVICEBUS_CONNECTION: "Endpoint=sb://servicebus-emulator;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+    restart: on-failure
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      servicebus-emulator:
+        condition: service_started
 
 volumes:
   pgdata:
